@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Cursograma Analítico · SMED</title>
+  <!-- SheetJS para exportación directa a Excel (.xlsx) con fórmulas nativas -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 10px 10px 84px 10px;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .app-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .date-badge {
+      font-size: 12px;
+      font-weight: 700;
+      background: #0f172a;
+      color: var(--accent);
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+    }
+    .meta-toggle {
+      background: transparent;
+      border: 1px dashed var(--card-border);
+      color: var(--accent);
+      width: 100%;
+      padding: 6px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .meta-grid {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .meta-grid.open {
+      display: grid;
+    }
+    .field-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      font-weight: 700;
+      display: block;
+      margin-bottom: 3px;
+    }
+    input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: #fff;
+      padding: 7px 9px;
+      font-size: 13px;
+    }
+    textarea {
+      resize: none;
+      height: 52px;
+    }
+
+    /* Timer panel */
+    .timer-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .timer-block {
+      display: flex;
+      flex-direction: column;
+    }
+    .timer-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .timer-big {
+      font-size: 24px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--green);
+      line-height: 1.1;
+    }
+    .timer-big.idle {
+      color: #64748b;
+    }
+    .timer-sub {
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      text-align: right;
+    }
+
+    /* Main control buttons */
+    .ctrl-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .ctrl-row {
+      display: grid;
+      grid-template-columns: 1.7fr 1fr;
+      gap: 8px;
+    }
+    .btn-main {
+      height: 48px;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-main:active { transform: scale(0.97); }
+    .btn-start { background: var(--green); color: #052e16; }
+    .btn-next { background: var(--accent); color: #0f172a; }
+    .btn-stop { background: #7f1d1d; color: #fecaca; border: 1px solid var(--red); }
+
+    /* Chips & Symbols */
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin: 10px 0 5px 0;
+      display: block;
+    }
+    .asme-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .asme-btn {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 7px 2px;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .asme-btn .sym {
+      font-size: 16px;
+      line-height: 1;
+    }
+    .asme-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .pill {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .pill.add-btn {
+      border-style: dashed;
+      color: var(--accent);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Recent step preview */
+    .last-step {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Fixed bottom bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0b1120;
+      border-top: 1px solid var(--card-border);
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 8px;
+      z-index: 50;
+    }
+    .btn-footer {
+      height: 44px;
+      border-radius: 10px;
+      border: none;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-logs { background: var(--card); color: #fff; border: 1px solid var(--card-border); }
+    .btn-export { background: #10b981; color: #052e16; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      z-index: 100;
+      padding: 12px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: block; }
+    .modal-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      max-width: 560px;
+      margin: 0 auto 20px auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .btn-mini {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-item {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+    .step-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .step-time {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .step-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .btn-del {
+      background: #7f1d1d;
+      color: #fecaca;
+      border: none;
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-edit {
+      background: #1e293b;
+      color: var(--accent);
+      border: 1px solid var(--card-border);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #052e16;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 20px;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- ENCABEZADO DEL FORMATO -->
+  <div class="card">
+    <div class="header-top">
+      <div class="app-title">📋 Cursograma Analítico</div>
+      <div class="date-badge" id="todayDate">--/--/----</div>
+    </div>
+    <button class="meta-toggle" onclick="toggleMeta()">⚙️ Datos del encabezado (Compuesto por, Aprobado, Mano de obra)</button>
+    <div class="meta-grid" id="metaGrid">
+      <div>
+        <label class="field-label">Compuesto por</label>
+        <input type="text" id="metaAuthor" placeholder="Tu nombre" oninput="saveMeta()" />
+      </div>
+      <div>
+        <label class="field-label">Aprobado por</label>
+        <input type="text" id="metaApprover" placeholder="Jefa / Supervisor" oninput="saveMeta()" />
+      </div>
+      <div>
+        <label class="field-label">Mano de obra</label>
+        <input type="text" id="metaLabor" placeholder="Ej: 2 personas" oninput="saveMeta()" />
+      </div>
+      <div>
+        <label class="field-label">Material (Costo)</label>
+        <input type="text" id="metaMaterial" placeholder="Opcional" oninput="saveMeta()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- CRONÓMETRO DE VUELTAS Y CONTROLES -->
+  <div class="card">
+    <div class="timer-panel">
+      <div class="timer-block">
+        <span class="timer-tag" id="currentStepTag">En espera</span>
+        <span class="timer-big idle" id="stepTimer">00:00:00</span>
+      </div>
+      <div class="timer-block">
+        <span class="timer-tag" style="text-align:right;">Total acumulado</span>
+        <span class="timer-sub" id="totalTimer">00:00:00</span>
+      </div>
+    </div>
+
+    <div class="ctrl-grid" id="idleControls">
+      <button class="btn-main btn-start" onclick="startStudy()">▶ INICIAR CAMBIO DE FORMATO</button>
+    </div>
+
+    <div class="ctrl-row" id="runningControls" style="display:none;">
+      <button class="btn-main btn-next" onclick="cutAndNext()">⏭ CORTAR Y SIGUIENTE</button>
+      <button class="btn-main btn-stop" onclick="finishStudy()">⏹ FINALIZAR</button>
+    </div>
+
+    <!-- FORMULARIO RÁPIDO DEL PASO ACTUAL -->
+    <label class="section-label">Descripción del paso actual (opcional en vivo)</label>
+    <textarea id="stepDesc" placeholder="Ej: Manguereo en llenadora... (puedes dejarlo vacío y editar después)"></textarea>
+
+    <label class="section-label">Símbolo ASME</label>
+    <div class="asme-grid" id="asmeGrid"></div>
+
+    <label class="section-label">Herramientas (selección múltiple)</label>
+    <div class="pills" id="toolsPills"></div>
+
+    <div class="two-col">
+      <div>
+        <label class="field-label">Cantidad (opcional)</label>
+        <input type="number" id="stepQty" placeholder="Ej: 1" step="any" />
+      </div>
+      <div>
+        <label class="field-label">Distancia (opcional)</label>
+        <input type="number" id="stepDist" placeholder="Ej: 5 m" step="any" />
+      </div>
+    </div>
+
+    <label class="section-label">Observaciones / Personal en este paso</label>
+    <div class="pills" style="margin-bottom:6px;" id="peoplePills"></div>
+    <input type="text" id="stepObs" placeholder="Nota adicional opcional..." />
+
+    <div class="last-step" id="lastStepBox" style="display:none;">
+      <span id="lastStepText"></span>
+      <strong id="lastStepDur" style="color:var(--accent); font-variant-numeric:tabular-nums;"></strong>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR -->
+  <div class="bottom-bar">
+    <button class="btn-footer btn-logs" onclick="openModal()">
+      <span>📝 Ver Pasos</span>
+      <span id="stepCountBadge">(0)</span>
+    </button>
+    <button class="btn-footer btn-export" onclick="exportExcel()">
+      <span>📥 Descargar Excel</span>
+    </button>
+  </div>
+
+  <!-- MODAL DE AUDITORÍA Y EDICIÓN -->
+  <div class="modal-backdrop" id="stepsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong style="font-size:15px;">Pasos Registrados (<span id="modalCount">0</span>)</strong>
+        <button class="btn-mini" onclick="closeModal()">Cerrar ✕</button>
+      </div>
+      <div id="stepsListContainer"></div>
+      <button class="btn-footer" style="width:100%; background:#7f1d1d; color:#fecaca; height:38px; font-size:12px; margin-top:10px;" onclick="resetAll()">
+        🗑️ Nuevo Estudio (Borrar todo)
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL PARA EDITAR UN PASO -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong style="font-size:15px;">Editar Paso #<span id="editItemNum"></span></strong>
+        <button class="btn-mini" onclick="closeEditModal()">Cerrar ✕</button>
+      </div>
+      <label class="field-label">Descripción</label>
+      <textarea id="editDesc" style="margin-bottom:8px;"></textarea>
+      <label class="field-label">Símbolo ASME</label>
+      <div class="asme-grid" id="editAsmeGrid" style="margin-bottom:8px;"></div>
+      <label class="field-label">Herramientas (texto editable)</label>
+      <input type="text" id="editTools" style="margin-bottom:8px;" />
+      <div class="two-col" style="margin-bottom:8px;">
+        <div>
+          <label class="field-label">Cantidad</label>
+          <input type="number" id="editQty" step="any" />
+        </div>
+        <div>
+          <label class="field-label">Distancia</label>
+          <input type="number" id="editDist" step="any" />
+        </div>
+      </div>
+      <label class="field-label">Observaciones / Personal</label>
+      <input type="text" id="editObs" style="margin-bottom:12px;" />
+      <button class="btn-main btn-next" style="width:100%;" onclick="saveEditedStep()">Guardar Cambios</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cursograma_smed_v1';
+
+    const ASME_SYMBOLS = [
+      { key: 'op', sym: '○', label: 'Operac.' },
+      { key: 'in', sym: '□', label: 'Inspec.' },
+      { key: 'de', sym: 'D', label: 'Demora' },
+      { key: 'tr', sym: '⇨', label: 'Transp.' },
+      { key: 'al', sym: '▽', label: 'Almac.' }
+    ];
+
+    const PEOPLE_OPTS = ['1 persona', '2 personas', '3 personas', '4 personas'];
+
+    let state = {
+      dateStr: getTodayFormatted(),
+      meta: {
+        author: '',
+        approver: '',
+        labor: '2 personas',
+        material: ''
+      },
+      toolsList: ['Manguera agua', 'Manguera aire', 'Manos', 'Llave', 'Llave 5', 'Llave 13', 'Llave 17', 'Llave 19', 'Llave 24'],
+      running: false,
+      currentStartTs: null,
+      studyStartTs: null,
+      selectedSymbol: 'op',
+      selectedTools: [],
+      selectedPeople: '1 persona',
+      steps: []
+    };
+
+    let editingIdx = null;
+    let editSelectedSymbol = 'op';
+
+    function getTodayFormatted() {
+      const now = new Date();
+      return `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+    }
+
+    function formatClock(ts) {
+      return new Date(ts).toTimeString().split(' ')[0];
+    }
+
+    function formatDurationHHMMSS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const h = String(Math.floor(s / 3600)).padStart(2, '0');
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const sec = String(s % 60).padStart(2, '0');
+      return `${h}:${m}:${sec}`;
+    }
+
+    function clockStrToExcelSerial(timeStr) {
+      const parts = String(timeStr).split(':').map(Number);
+      if (parts.length < 2 || parts.some(isNaN)) return 0;
+      return ((parts[0]||0)*3600 + (parts[1]||0)*60 + (parts[2]||0)) / 86400;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => { t.style.display = 'none'; }, 2000);
+    }
+
+    function vibrate(ms = 40) {
+      if (navigator.vibrate) navigator.vibrate(ms);
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      document.getElementById('stepCountBadge').textContent = `(${state.steps.length})`;
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          state.dateStr = getTodayFormatted();
+        } catch (e) {}
+      }
+    }
+
+    function toggleMeta() {
+      document.getElementById('metaGrid').classList.toggle('open');
+    }
+
+    function saveMeta() {
+      state.meta.author = document.getElementById('metaAuthor').value;
+      state.meta.approver = document.getElementById('metaApprover').value;
+      state.meta.labor = document.getElementById('metaLabor').value;
+      state.meta.material = document.getElementById('metaMaterial').value;
+      saveState();
+    }
+
+    function renderMeta() {
+      document.getElementById('todayDate').textContent = state.dateStr;
+      document.getElementById('metaAuthor').value = state.meta.author || '';
+      document.getElementById('metaApprover').value = state.meta.approver || '';
+      document.getElementById('metaLabor').value = state.meta.labor || '';
+      document.getElementById('metaMaterial').value = state.meta.material || '';
+    }
+
+    function renderAsme() {
+      const grid = document.getElementById('asmeGrid');
+      grid.innerHTML = '';
+      ASME_SYMBOLS.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'asme-btn' + (state.selectedSymbol === item.key ? ' active' : '');
+        btn.innerHTML = `<span class="sym">${item.sym}</span><span>${item.label}</span>`;
+        btn.onclick = () => {
+          state.selectedSymbol = item.key;
+          vibrate(20);
+          renderAsme();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderTools() {
+      const div = document.getElementById('toolsPills');
+      div.innerHTML = '';
+      state.toolsList.forEach(tool => {
+        const active = state.selectedTools.includes(tool);
+        const btn = document.createElement('button');
+        btn.className = 'pill' + (active ? ' active' : '');
+        btn.textContent = tool;
+        btn.onclick = () => {
+          if (active) {
+            state.selectedTools = state.selectedTools.filter(t => t !== tool);
+          } else {
+            state.selectedTools.push(tool);
+          }
+          vibrate(20);
+          renderTools();
+        };
+        div.appendChild(btn);
+      });
+      const addBtn = document.createElement('button');
+      addBtn.className = 'pill add-btn';
+      addBtn.textContent = '+ Otra';
+      addBtn.onclick = () => {
+        const nt = prompt('Escribe la nueva herramienta (ej. Llave Allen 6, Destornillador):');
+        if (nt && nt.trim()) {
+          const clean = nt.trim();
+          if (!state.toolsList.includes(clean)) {
+            state.toolsList.push(clean);
+          }
+          if (!state.selectedTools.includes(clean)) {
+            state.selectedTools.push(clean);
+          }
+          saveState();
+          renderTools();
+        }
+      };
+      div.appendChild(addBtn);
+    }
+
+    function renderPeople() {
+      const div = document.getElementById('peoplePills');
+      div.innerHTML = '';
+      PEOPLE_OPTS.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'pill' + (state.selectedPeople === opt ? ' active' : '');
+        btn.textContent = opt;
+        btn.onclick = () => {
+          state.selectedPeople = (state.selectedPeople === opt) ? '' : opt;
+          vibrate(20);
+          renderPeople();
+        };
+        div.appendChild(btn);
+      });
+    }
+
+    function updateControlsUI() {
+      const idle = document.getElementById('idleControls');
+      const run = document.getElementById('runningControls');
+      const tag = document.getElementById('currentStepTag');
+      const timer = document.getElementById('stepTimer');
+
+      if (state.running) {
+        idle.style.display = 'none';
+        run.style.display = 'grid';
+        tag.textContent = `Paso #${state.steps.length + 1} en curso (${formatClock(state.currentStartTs)})`;
+        timer.classList.remove('idle');
+      } else {
+        idle.style.display = 'grid';
+        run.style.display = 'none';
+        tag.textContent = state.steps.length ? 'Estudio detenido' : 'En espera';
+        timer.classList.add('idle');
+        timer.textContent = '00:00:00';
+      }
+
+      const lastBox = document.getElementById('lastStepBox');
+      if (state.steps.length > 0) {
+        const last = state.steps[state.steps.length - 1];
+        lastBox.style.display = 'flex';
+        document.getElementById('lastStepText').textContent = `Último: #${last.item} ${last.descripcion}`;
+        document.getElementById('lastStepDur').textContent = formatDurationHHMMSS(last.duracionSec);
+      } else {
+        lastBox.style.display = 'none';
+      }
+    }
+
+    function captureCurrentStep(endTs) {
+      const startTs = state.currentStartTs;
+      const durSec = Math.max(1, Math.round((endTs - startTs) / 1000));
+      const itemNum = state.steps.length + 1;
+      const descRaw = document.getElementById('stepDesc').value.trim();
+      const qtyRaw = document.getElementById('stepQty').value.trim();
+      const distRaw = document.getElementById('stepDist').value.trim();
+      const obsNote = document.getElementById('stepObs').value.trim();
+
+      let obsFinal = '';
+      if (state.selectedPeople && obsNote) obsFinal = `${state.selectedPeople} - ${obsNote}`;
+      else obsFinal = state.selectedPeople || obsNote;
+
+      state.steps.push({
+        item: itemNum,
+        descripcion: descRaw || `Paso ${itemNum} (pendiente)`,
+        inicio: formatClock(startTs),
+        fin: formatClock(endTs),
+        duracionSec: durSec,
+        cantidad: qtyRaw === '' ? '' : Number(qtyRaw),
+        distancia: distRaw === '' ? '' : Number(distRaw),
+        simbolo: state.selectedSymbol,
+        herramientas: state.selectedTools.join(', '),
+        observaciones: obsFinal
+      });
+
+      // Reset rápidos para el siguiente paso
+      document.getElementById('stepDesc').value = '';
+      document.getElementById('stepQty').value = '';
+      document.getElementById('stepDist').value = '';
+      document.getElementById('stepObs').value = '';
+      state.selectedTools = [];
+      state.selectedSymbol = 'op';
+      renderAsme();
+      renderTools();
+    }
+
+    function startStudy() {
+      const now = Date.now();
+      state.running = true;
+      state.currentStartTs = now;
+      if (!state.studyStartTs) state.studyStartTs = now;
+      vibrate(55);
+      showToast('Cronómetro iniciado');
+      updateControlsUI();
+      saveState();
+    }
+
+    function cutAndNext() {
+      if (!state.running) return;
+      const now = Date.now();
+      captureCurrentStep(now);
+      state.currentStartTs = now; // Encadenamiento exacto al mismo segundo
+      vibrate([40, 40]);
+      showToast(`Paso #${state.steps.length} guardado`);
+      updateControlsUI();
+      saveState();
+    }
+
+    function finishStudy() {
+      if (!state.running) return;
+      const now = Date.now();
+      captureCurrentStep(now);
+      state.running = false;
+      state.currentStartTs = null;
+      vibrate([50, 50, 70]);
+      showToast('Estudio finalizado');
+      updateControlsUI();
+      saveState();
+    }
+
+    // Actualización de reloj cada 500ms
+    setInterval(() => {
+      const now = Date.now();
+      let totalPastSec = state.steps.reduce((acc, s) => acc + s.duracionSec, 0);
+      if (state.running && state.currentStartTs) {
+        const currentSec = Math.max(0, (now - state.currentStartTs) / 1000);
+        document.getElementById('stepTimer').textContent = formatDurationHHMMSS(currentSec);
+        document.getElementById('totalTimer').textContent = formatDurationHHMMSS(totalPastSec + currentSec);
+      } else {
+        document.getElementById('totalTimer').textContent = formatDurationHHMMSS(totalPastSec);
+      }
+    }, 500);
+
+    // Modal lista de pasos
+    function openModal() {
+      document.getElementById('modalCount').textContent = state.steps.length;
+      const container = document.getElementById('stepsListContainer');
+      if (state.steps.length === 0) {
+        container.innerHTML = '<div style="color:#64748b; font-size:12px; padding:12px 0;">Aún no hay pasos registrados.</div>';
+      } else {
+        container.innerHTML = '';
+        state.steps.forEach((s, idx) => {
+          const symObj = ASME_SYMBOLS.find(a => a.key === s.simbolo) || ASME_SYMBOLS[0];
+          const el = document.createElement('div');
+          el.className = 'step-item';
+          el.innerHTML = `
+            <div class="step-item-top">
+              <strong>#${s.item} · ${symObj.sym} ${s.descripcion}</strong>
+              <span class="step-time">${s.inicio} → ${s.fin} (${formatDurationHHMMSS(s.duracionSec)})</span>
+            </div>
+            <div style="color:#94a3b8; font-size:11px;">
+              Herr: ${s.herramientas || '—'} | Cant: ${s.cantidad !== '' ? s.cantidad : '—'} | Dist: ${s.distancia !== '' ? s.distancia : '—'} | Obs: ${s.observaciones || '—'}
+            </div>
+            <div class="step-actions">
+              <button class="btn-edit" onclick="openEditModal(${idx})">✏️ Editar</button>
+              <button class="btn-del" onclick="deleteStep(${idx})">🗑 Eliminar</button>
+            </div>
+          `;
+          container.appendChild(el);
+        });
+      }
+      document.getElementById('stepsModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('stepsModal').classList.remove('open');
+    }
+
+    function deleteStep(idx) {
+      if (!confirm(`¿Eliminar el paso #${state.steps[idx].item}?`)) return;
+      state.steps.splice(idx, 1);
+      state.steps.forEach((s, i) => s.item = i + 1);
+      saveState();
+      updateControlsUI();
+      openModal();
+    }
+
+    function openEditModal(idx) {
+      editingIdx = idx;
+      const s = state.steps[idx];
+      editSelectedSymbol = s.simbolo;
+      document.getElementById('editItemNum').textContent = s.item;
+      document.getElementById('editDesc').value = s.descripcion;
+      document.getElementById('editTools').value = s.herramientas;
+      document.getElementById('editQty').value = s.cantidad;
+      document.getElementById('editDist').value = s.distancia;
+      document.getElementById('editObs').value = s.observaciones;
+      renderEditAsme();
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function renderEditAsme() {
+      const grid = document.getElementById('editAsmeGrid');
+      grid.innerHTML = '';
+      ASME_SYMBOLS.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'asme-btn' + (editSelectedSymbol === item.key ? ' active' : '');
+        btn.innerHTML = `<span class="sym">${item.sym}</span><span>${item.label}</span>`;
+        btn.onclick = () => {
+          editSelectedSymbol = item.key;
+          renderEditAsme();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    function saveEditedStep() {
+      if (editingIdx === null) return;
+      const s = state.steps[editingIdx];
+      s.descripcion = document.getElementById('editDesc').value.trim() || s.descripcion;
+      s.simbolo = editSelectedSymbol;
+      s.herramientas = document.getElementById('editTools').value.trim();
+      const q = document.getElementById('editQty').value.trim();
+      const d = document.getElementById('editDist').value.trim();
+      s.cantidad = q === '' ? '' : Number(q);
+      s.distancia = d === '' ? '' : Number(d);
+      s.observaciones = document.getElementById('editObs').value.trim();
+      saveState();
+      updateControlsUI();
+      closeEditModal();
+      openModal();
+      showToast('Paso actualizado');
+    }
+
+    function resetAll() {
+      if (!confirm('¿Borrar todos los pasos para iniciar un nuevo estudio?')) return;
+      state.running = false;
+      state.currentStartTs = null;
+      state.studyStartTs = null;
+      state.steps = [];
+      saveState();
+      updateControlsUI();
+      closeModal();
+      showToast('Estudio reiniciado');
+    }
+
+    // Exportación a Excel fiel al Formato cursograma + Resumen SMED
+    function exportExcel() {
+      if (state.steps.length === 0) {
+        showToast('No hay pasos registrados para exportar');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        alert('Conéctate a internet un momento para cargar la librería de Excel y vuelve a intentar.');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const safeDate = state.dateStr.replace(/\//g, '-');
+
+      // === HOJA 1: Formato cursograma ===
+      const ws = {};
+      ws['B2'] = { t: 's', v: `Compuesto por: ${state.meta.author || ''}` };
+      ws['B3'] = { t: 's', v: `Aprobado por: ${state.meta.approver || ''}` };
+      ws['C2'] = { t: 's', v: `Fecha: ${state.dateStr}` };
+      ws['E2'] = { t: 's', v: 'Costo' };
+      ws['E3'] = { t: 's', v: `Mano de obra: ${state.meta.labor || ''}` };
+      ws['E4'] = { t: 's', v: `Material: ${state.meta.material || ''}` };
+      ws['E5'] = { t: 's', v: 'Total:' };
+
+      // Cabeceras de la tabla (Fila 7 y 8)
+      ws['H6'] = { t: 's', v: 'Símbolo' };
+      const headers = ['Item', 'Descripción', 'Hora inicio', 'Hora Fin', 'Cantidad', 'Tiempo', 'Distancia', '○', '□', 'D', '⇨', '▽', 'Herramientas', 'Observaciones'];
+      const cols = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N'];
+      headers.forEach((h, i) => {
+        ws[`${cols[i]}7`] = { t: 's', v: h };
+      });
+
+      const merges = [
+        { s: { r: 5, c: 7 }, e: { r: 5, c: 11 } } // H6:L6 combinado para "Símbolo"
+      ];
+
+      const startRow = 8;
+      state.steps.forEach((s, i) => {
+        const r = startRow + i;
+        ws[`A${r}`] = { t: 'n', v: s.item };
+        ws[`B${r}`] = { t: 's', v: s.descripcion };
+        ws[`C${r}`] = { t: 'n', v: clockStrToExcelSerial(s.inicio), z: 'hh:mm:ss' };
+        ws[`D${r}`] = { t: 'n', v: clockStrToExcelSerial(s.fin), z: 'hh:mm:ss' };
+        if (s.cantidad !== '') ws[`E${r}`] = { t: 'n', v: s.cantidad };
+        // Fórmula nativa Tiempo = Hora Fin - Hora inicio (hh:mm:ss)
+        ws[`F${r}`] = { t: 'n', f: `=D${r}-C${r}`, z: '[h]:mm:ss' };
+        if (s.distancia !== '') ws[`G${r}`] = { t: 'n', v: s.distancia };
+
+        // Marcar X en la columna de símbolo correspondiente
+        const symColMap = { op: 'H', in: 'I', de: 'J', tr: 'K', al: 'L' };
+        const colSym = symColMap[s.simbolo] || 'H';
+        ws[`${colSym}${r}`] = { t: 's', v: 'X' };
+
+        ws[`M${r}`] = { t: 's', v: s.herramientas };
+        ws[`N${r}`] = { t: 's', v: s.observaciones };
+      });
+
+      const endRow = startRow + state.steps.length - 1;
+      const totRow = endRow + 1;
+      ws[`C${totRow}`] = { t: 's', v: 'Total' };
+      ws[`F${totRow}`] = { t: 'n', f: `=SUM(F${startRow}:F${endRow})`, z: '[h]:mm:ss' };
+
+      ws['!ref'] = `A1:N${totRow + 1}`;
+      ws['!merges'] = merges;
+      ws['!cols'] = [
+        { wch: 6 },  // Item
+        { wch: 42 }, // Descripción
+        { wch: 11 }, // Hora inicio
+        { wch: 11 }, // Hora Fin
+        { wch: 10 }, // Cantidad
+        { wch: 11 }, // Tiempo
+        { wch: 10 }, // Distancia
+        { wch: 4 }, { wch: 4 }, { wch: 4 }, { wch: 4 }, { wch: 4 }, // Símbolos ASME
+        { wch: 24 }, // Herramientas
+        { wch: 24 }  // Observaciones
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, 'Formato cursograma');
+
+      // === HOJA 2: Resumen SMED (Referenciado con fórmulas) ===
+      const ws2 = {};
+      ws2['B1'] = { t: 's', v: `RESUMEN SMED — FECHA: ${state.dateStr}` };
+      ws2['B3'] = { t: 's', v: 'Símbolo ASME' };
+      ws2['C3'] = { t: 's', v: 'Actividad' };
+      ws2['D3'] = { t: 's', v: 'Cantidad de Pasos' };
+      ws2['E3'] = { t: 's', v: 'Tiempo Total (hh:mm:ss)' };
+      ws2['F3'] = { t: 's', v: '% del Tiempo Total' };
+
+      const summaryDefs = [
+        { sym: '○', name: 'Operación', col: 'H' },
+        { sym: '□', name: 'Inspección', col: 'I' },
+        { sym: 'D', name: 'Demora', col: 'J' },
+        { sym: '⇨', name: 'Transporte', col: 'K' },
+        { sym: '▽', name: 'Almacenamiento', col: 'L' }
+      ];
+
+      summaryDefs.forEach((def, idx) => {
+        const r = 4 + idx;
+        ws2[`B${r}`] = { t: 's', v: def.sym };
+        ws2[`C${r}`] = { t: 's', v: def.name };
+        ws2[`D${r}`] = { t: 'n', f: `=COUNTIF('Formato cursograma'!${def.col}${startRow}:${def.col}${endRow},"X")`, z: '0' };
+        ws2[`E${r}`] = { t: 'n', f: `=SUMIF('Formato cursograma'!${def.col}${startRow}:${def.col}${endRow},"X",'Formato cursograma'!F${startRow}:F${endRow})`, z: '[h]:mm:ss' };
+        ws2[`F${r}`] = { t: 'n', f: `=IF($E$9>0,E${r}/$E$9,0)`, z: '0.0%' };
+      });
+
+      ws2['C9'] = { t: 's', v: 'TOTAL GENERAL' };
+      ws2['D9'] = { t: 'n', f: '=SUM(D4:D8)', z: '0' };
+      ws2['E9'] = { t: 'n', f: '=SUM(E4:E8)', z: '[h]:mm:ss' };
+      ws2['F9'] = { t: 'n', f: '=SUM(F4:F8)', z: '0.0%' };
+      ws2['!ref'] = 'A1:G10';
+      ws2['!cols'] = [{ wch: 3 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 24 }, { wch: 18 }];
+      XLSX.utils.book_append_sheet(wb, ws2, 'Resumen SMED');
+
+      XLSX.writeFile(wb, `Cursograma_SMED_${safeDate}.xlsx`);
+      showToast('Excel descargado');
+    }
+
+    // Init
+    loadState();
+    renderMeta();
+    renderAsme();
+    renderTools();
+    renderPeople();
+    updateControlsUI();
+    document.getElementById('stepCountBadge').textContent = `(${state.steps.length})`;
+  </script>
+</body>
+</html>
